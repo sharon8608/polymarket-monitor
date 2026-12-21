@@ -247,6 +247,47 @@ def main():
                 alerts.append("Marché clôturé : " + item["label"] + "\n" + current["url"])
         except Exception as exc:
             failures.append(f"Tracked {item['slug']}: {exc}")
+    # Read-only personal position valuations. These reflect indicative outcome prices,
+    # NOT executable bids. Cost basis remains unverified until confirmed by user.
+    holding_valuations = []
+    old_zones = state.get("holding_alert_zones", {})
+    new_zones = {}
+    for position in config.get("real_holdings", []):
+        slug = position["slug"]
+        quote = tracked.get(slug)
+        if not quote:
+            continue
+        shares = number(position.get("shares"))
+        outcome = position.get("outcome", "Yes")
+        price = number(quote["prices"].get(outcome), -1)
+        if price < 0 or shares <= 0:
+            continue
+        mark = round(shares * price, 2)
+        basis = number(position.get("estimated_initial_cost_usd"))
+        gain = (mark / basis - 1) if basis > 0 else None
+        position_data = {
+            "slug":slug, "outcome":outcome, "shares":shares,
+            "indicative_outcome_price":price,
+            "indicative_position_value_usd":mark,
+            "estimated_cost_basis_usd":basis if basis > 0 else None,
+            "cost_basis_verified":bool(position.get("cost_verified", False)),
+            "estimated_unrealized_pnl_usd":round(mark - basis, 2) if basis > 0 else None,
+            "estimated_return_pct":round(100 * gain, 2) if gain is not None else None,
+            "disclaimer":"Not an executable sale quote; spreads, fees and slippage not included."
+        }
+        holding_valuations.append(position_data)
+        zone = ("gain" if gain is not None and gain >= number(config.get("real_holding_alert_gain_pct"), 0.2)
+                else "loss" if gain is not None and gain <= number(config.get("real_holding_alert_loss_pct"), -0.2)
+                else "neutral")
+        new_zones[slug] = zone
+        if zone != old_zones.get(slug) and zone != "neutral" and slug in old_zones:
+            alerts.append(
+                f"Seuil indicatif atteint : {quote.get('label', slug)}\\n"
+                f"{shares:g} parts {outcome}; cours {price:.1%}; valeur estimée \${mark:.2f}; "
+                f"résultat estimé {100*gain:+.1f}% sur mise NON vérifiée de \${basis:.2f}.\\n"
+                "Vérifier le prix d'achat et le carnet d'ordres avant toute décision.\\n"
+                + quote["url"]
+            )
     markets = []
     try:
         markets = discovery(config.get("discovery_limit", 100))
@@ -319,6 +360,7 @@ def main():
             failures.append("Alert: " + str(exc))
             break
     state.update({"tracked":{**state.get("tracked", {}), **tracked},
+                  "holding_alert_zones":{**old_zones, **new_zones},
                   "portfolio":portfolio,"last_digest_day":last_digest,
                   "last_ai_day":today if ai_called else state.get("last_ai_day"),
                   "ai_usage":{"month":month,"estimated_usd":round(spent,5)},
@@ -326,6 +368,7 @@ def main():
     STATE.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")
     REPORTS.mkdir(exist_ok=True)
     report={"time":NOW.isoformat(),"tracked":list(tracked.values()),
+            "real_holdings_read_only":holding_valuations,
             "discovery":markets,"news_headlines_unverified":headlines,"paper_events":paper_events,
             "portfolio":portfolio,"ai_context":ai_text,"errors":failures,
             "disclaimer":"Paper entries are a naive benchmark, not recommendations. No real trading."}
