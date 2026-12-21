@@ -1,0 +1,42 @@
+name: Polymarket read-only monitor
+on:
+  workflow_dispatch:
+    inputs:
+      test_message:
+        description: "Send a Telegram connectivity test"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 1,5,9,13,17,21 * * *'
+permissions:
+  contents: read
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: polymarket-state-${{ github.run_id }}
+          restore-keys: |
+            polymarket-state-
+      - name: Run monitoring (no trading)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_MESSAGE: ${{ inputs.test_message }}
+        run: python3 monitor.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state.json
+          key: polymarket-state-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: market-snapshot-${{ github.run_id }}
+          path: reports/
+          retention-days: 30
