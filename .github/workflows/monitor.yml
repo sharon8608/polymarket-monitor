@@ -28,7 +28,14 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEST_MESSAGE: ${{ inputs.test_message }}
-        run: python3 monitor.py
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4o-mini
+        run: |
+          if [[ "$TEST_MESSAGE" == "true" ]]; then
+            python3 monitor.py
+          else
+            python3 engine.py
+          fi
       - uses: actions/cache/save@v4
         if: always()
         with:
