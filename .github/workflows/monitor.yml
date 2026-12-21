@@ -2,6 +2,11 @@ name: Polymarket read-only monitor
 on:
   workflow_dispatch:
     inputs:
+      run_ai_now:
+        description: "Run an immediate AI market digest test (no real trades)"
+        required: false
+        type: boolean
+        default: false
       test_message:
         description: "Send a Telegram connectivity test"
         required: false
@@ -30,6 +35,7 @@ jobs:
           TEST_MESSAGE: ${{ inputs.test_message }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: gpt-4o-mini
+          FORCE_DIGEST: ${{ inputs.run_ai_now }}
         run: |
           if [[ "$TEST_MESSAGE" == "true" ]]; then
             python3 monitor.py
