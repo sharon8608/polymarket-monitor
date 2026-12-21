@@ -1,7 +1,5 @@
 name: Polymarket read-only monitor
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       test_message:
