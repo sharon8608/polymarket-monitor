@@ -179,7 +179,9 @@ def paper_step(portfolio, candidates, market_index, config):
             pnl = (gross - cost) - number(position["entry_cost_usd"])
             realized += pnl
             events.append({"type": "paper_exit", "market": position["slug"],
-                           "pnl_usd": round(pnl, 3), "reason": exit_reason})
+                           "pnl_usd": round(pnl, 3), "reason": exit_reason,
+                           "exit_price": quote, "shares": number(position["shares"]),
+                           "cash_return_usd":round(gross-cost, 2)})
             positions.remove(position)
     # Maximum 3 paper positions, $5 notional each. Skip politics, sports, unresolved endings.
     for market in candidates:
@@ -203,7 +205,8 @@ def paper_step(portfolio, candidates, market_index, config):
                           "entry_price":entry, "entry_cost_usd":allocation*(1+fee_rate),
                           "shares":allocation/entry, "opened_at":NOW.isoformat()})
         events.append({"type":"paper_entry", "market":market["slug"],
-                       "notional_usd":allocation, "price":entry})
+                       "notional_usd":allocation, "price":entry,
+                       "assumed_initial_fee_usd":round(allocation*fee_rate,2)})
     marked = 0
     for pos in positions:
         market = market_index.get(pos["slug"])
@@ -284,6 +287,20 @@ def main():
                 state["last_digest_week"] = week_key
         except Exception as exc:
             failures.append("Daily Telegram digest: " + str(exc))
+    # Only notify once for newly recorded simulated actions; never suggest a real trade.
+    if paper_events:
+        lines = ["🧪 SIMULATION UNIQUEMENT — opérations fictives, pas des conseils de paris."]
+        for event in paper_events[:4]:
+            market_name = event["market"].replace("-", " ")[:90]
+            if event["type"] == "paper_entry":
+                lines.append(f"📘 Entrée fictive : ${event['notional_usd']:.2f} sur YES à {event['price']:.1%} — {market_name}. Frais initiaux provisionnés : ${event['assumed_initial_fee_usd']:.2f}.")
+            elif event["type"] == "paper_exit":
+                lines.append(f"📕 Sortie fictive : {market_name} à {event['exit_price']:.1%}, résultat indicatif ${event['pnl_usd']:+.2f} ({event['reason']}).")
+        lines.append(f"Valeur totale fictive estimée : ${portfolio['estimated_equity_usd']:.2f}. Aucun ordre réel.")
+        try:
+            telegram("\\n\\n".join(lines)[:3500])
+        except Exception as exc:
+            failures.append("Paper event Telegram: " + str(exc))
     for msg in alerts[:4]:
         try:
             telegram("⚠️ Changement observé (pas une recommandation)\n" + msg)
