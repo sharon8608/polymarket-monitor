@@ -249,7 +249,8 @@ def main():
         failures.append("Discovery: " + str(exc))
     today = NOW.date().isoformat()
     week_key = NOW.strftime("%G-W%V")
-    should_digest = NOW.weekday() == 0 and state.get("last_digest_week") != week_key
+    force_digest = os.getenv("FORCE_DIGEST", "").lower() == "true"
+    should_digest = force_digest or (NOW.weekday() == 0 and state.get("last_digest_week") != week_key)
     last_digest = state.get("last_digest_day")
     # Monthly reset of our *estimated* usage counter; actual billing is external.
     billing = state.get("ai_usage") or {}
@@ -279,7 +280,8 @@ def main():
         try:
             telegram(digest[:3800])
             last_digest = today
-            state["last_digest_week"] = week_key
+            if not force_digest:
+                state["last_digest_week"] = week_key
         except Exception as exc:
             failures.append("Daily Telegram digest: " + str(exc))
     for msg in alerts[:4]:
@@ -300,7 +302,7 @@ def main():
             "portfolio":portfolio,"ai_context":ai_text,"errors":failures,
             "disclaimer":"Paper entries are a naive benchmark, not recommendations. No real trading."}
     (REPORTS/"latest.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
-    print(f"Tracked={len(tracked)} Discovered={len(markets)} PaperEvents={len(paper_events)} Errors={len(failures)}")
+    print(f"Tracked={len(tracked)} Discovered={len(markets)} PaperEvents={len(paper_events)} AI_called={ai_called} AI_result={bool(ai_text)} Digest={should_digest} Errors={len(failures)}")
     for failure in failures:
         print("WARNING:", failure)
     if not tracked and not markets:
