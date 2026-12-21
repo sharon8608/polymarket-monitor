@@ -119,8 +119,8 @@ def openai_context(candidates, headlines, config, month_spend, last_day):
                 "Write 90 words max in French. These are market quotes ONLY, not verified facts. "
                 "Summarize what additional independent primary sources and resolution rules "
                 "would need checking. Do NOT make price predictions, recommend buys/sells, "
-                "claim an edge, or invent news or sources. Clearly state no outside news "
-                "or contract terms were checked."
+                "claim an edge, or invent news or sources. RSS headlines, when present, "
+                "are not verified reporting; primary sources and settlement terms were not checked."
             )},
             {"role": "user", "content": json.dumps({"markets":[
                 {"question": m["question"], "yes_price": m["prices"].get("Yes"),
@@ -248,13 +248,15 @@ def main():
     except Exception as exc:
         failures.append("Discovery: " + str(exc))
     today = NOW.date().isoformat()
+    week_key = NOW.strftime("%G-W%V")
+    should_digest = NOW.weekday() == 0 and state.get("last_digest_week") != week_key
     last_digest = state.get("last_digest_day")
     # Monthly reset of our *estimated* usage counter; actual billing is external.
     billing = state.get("ai_usage") or {}
     month = today[:7]
     spent = number(billing.get("estimated_usd")) if billing.get("month") == month else 0
-    headlines = news_headlines(markets) if last_digest != today else []
-    ai_text, ai_cost, ai_called = openai_context(markets, headlines, config, spent,
+    headlines = news_headlines(markets) if should_digest else []
+    ai_text, ai_cost, ai_called = openai_context(markets if should_digest else [], headlines, config, spent,
                                                   state.get("last_ai_day"))
     if ai_called:
         spent += ai_cost
@@ -265,7 +267,7 @@ def main():
     }
     market_index = {m["slug"]:m for m in markets}
     paper_events = paper_step(portfolio, markets, market_index, config)
-    if last_digest != today and markets:
+    if should_digest and markets:
         sample = markets[:5]
         listing = "\n".join(f"• {m['question'][:100]} — YES {m['prices'].get('Yes', 0):.0%}; vol. 24h ${m['volume24hr']:,.0f}\n{m['url']}" for m in sample)
         digest = ("📊 Veille Polymarket — informations publiques\n"
@@ -277,6 +279,7 @@ def main():
         try:
             telegram(digest[:3800])
             last_digest = today
+            state["last_digest_week"] = week_key
         except Exception as exc:
             failures.append("Daily Telegram digest: " + str(exc))
     for msg in alerts[:4]:
