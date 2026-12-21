@@ -282,10 +282,10 @@ def main():
         new_zones[slug] = zone
         if zone != old_zones.get(slug) and zone != "neutral" and slug in old_zones:
             alerts.append(
-                f"Seuil indicatif atteint : {quote.get('label', slug)}\\n"
-                f"{shares:g} parts {outcome}; cours {price:.1%}; valeur estimée \${mark:.2f}; "
-                f"résultat estimé {100*gain:+.1f}% sur mise NON vérifiée de \${basis:.2f}.\\n"
-                "Vérifier le prix d'achat et le carnet d'ordres avant toute décision.\\n"
+                f"Seuil indicatif atteint : {quote.get('label', slug)}\n"
+                f"{shares:g} parts {outcome}; cours {price:.1%}; valeur estimée ${mark:.2f}; "
+                f"résultat estimé {100*gain:+.1f}% sur mise NON vérifiée de ${basis:.2f}.\n"
+                "Vérifier le prix d'achat et le carnet d'ordres avant toute décision.\n"
                 + quote["url"]
             )
     markets = []
