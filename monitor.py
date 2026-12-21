@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import urllib.parse
 import urllib.request
+import urllib.error
 
 BASE = "https://gamma-api.polymarket.com"
 STATE = Path("state.json")
@@ -60,19 +61,57 @@ def market_snapshot(item):
         "volume24hr": market.get("volume24hr"), "liquidity": market.get("liquidityNum")
     }
 
+def telegram_api(token, method, params=None):
+    """Read Telegram error details without exposing the bot token or chat ID."""
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    payload = urllib.parse.urlencode(params).encode() if params is not None else None
+    request = urllib.request.Request(url, data=payload)
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.load(exc).get("description", "No additional details")
+        except (ValueError, OSError):
+            detail = "No additional details"
+        raise RuntimeError(f"Telegram {method}: HTTP {exc.code}: {detail}") from None
+
+
+def diagnose_telegram(token, chat):
+    """Log bot identity and whether a recent private conversation matches the configured ID."""
+    try:
+        bot = telegram_api(token, "getMe").get("result", {})
+        print("Telegram bot connected: @" + str(bot.get("username", "unknown")))
+        updates = telegram_api(token, "getUpdates", {"limit": 30, "timeout": 0}).get("result", [])
+        private_ids = set()
+        for update in updates:
+            message = update.get("message") or update.get("edited_message") or {}
+            room = message.get("chat") or {}
+            if room.get("type") == "private":
+                private_ids.add(str(room.get("id")))
+        if private_ids:
+            print("Recent private chat ID matches TELEGRAM_CHAT_ID:", chat in private_ids)
+            if chat not in private_ids:
+                print("Check TELEGRAM_CHAT_ID: it must be the ID from the conversation with this bot, not the bot's own ID.")
+        else:
+            print("No recent private messages visible to this bot via getUpdates; make sure you pressed Start in the bot shown above.")
+    except RuntimeError as exc:
+        print("Telegram diagnostic:", exc)
+
+
 def telegram(message):
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat:
-        print("Telegram not configured; alert printed instead.")
-        print(message)
-        return False
-    body = urllib.parse.urlencode({"chat_id": chat, "text": message}).encode()
-    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body)
-    with urllib.request.urlopen(req, timeout=20) as r:
-        result = json.load(r)
+        raise RuntimeError("Telegram secrets are incomplete")
+    try:
+        result = telegram_api(token, "sendMessage", {"chat_id": chat, "text": message})
+    except RuntimeError as exc:
+        print("Message not delivered:", exc)
+        diagnose_telegram(token, chat)
+        raise SystemExit("Telegram configuration needs correction; no message was sent.") from None
     if not result.get("ok"):
-        raise RuntimeError("Telegram delivery failed")
+        raise RuntimeError("Telegram delivery unsuccessful")
     return True
 
 def main():
