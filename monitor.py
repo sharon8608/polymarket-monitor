@@ -89,6 +89,8 @@ def main():
     threshold = float(config.get("alert_absolute_change", 0.08))
     if os.getenv("TEST_MESSAGE", "").lower() == "true":
         telegram("✅ Polymarket Monitor : test Telegram réussi. Aucune transaction ne sera effectuée.")
+    if not os.getenv("TELEGRAM_BOT_TOKEN") or not os.getenv("TELEGRAM_CHAT_ID"):
+        raise SystemExit("Telegram is not fully configured: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as GitHub Actions secrets.")
     for item in config["tracked_markets"]:
         slug = item["slug"]
         try:
