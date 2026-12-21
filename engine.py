@@ -272,6 +272,15 @@ def main():
         "positions":[], "realized_usd":0
     }
     market_index = {m["slug"]:m for m in markets}
+    # Previously opened paper positions may have dropped out of today's top-volume scan.
+    # Always refresh their quotes independently so paper exits do not silently stop.
+    for pos in portfolio.get("positions", []):
+        if pos["slug"] not in market_index:
+            try:
+                from monitor import get_market
+                market_index[pos["slug"]] = compact_market(get_market(pos["slug"]))
+            except Exception as exc:
+                failures.append("Paper position quote unavailable: " + pos["slug"] + ": " + str(exc))
     paper_events = paper_step(portfolio, markets, market_index, config)
     if should_digest and markets:
         sample = markets[:5]
