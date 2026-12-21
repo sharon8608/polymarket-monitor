@@ -1,0 +1,34 @@
+name: Verify OpenAI project key (one-time)
+on:
+  push:
+    paths:
+      - '.github/workflows/verify-openai.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify key with a tiny API request
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          key=os.environ.get("OPENAI_API_KEY","")
+          if not key:
+              raise SystemExit("OPENAI_API_KEY is missing")
+          payload=json.dumps({"model":"gpt-4o-mini","input":"Reply with OK","max_output_tokens":16,"store":False}).encode()
+          req=urllib.request.Request("https://api.openai.com/v1/responses",data=payload,
+             headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},method="POST")
+          try:
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  result=json.load(response)
+              print("OpenAI connection SUCCESS; model="+str(result.get("model","unknown")))
+          except urllib.error.HTTPError as ex:
+              descriptions={400:"API request invalid or incompatible model",401:"Invalid project API key",403:"Project access denied",429:"API quota or rate limit"}
+              print("OpenAI request failed: HTTP",ex.code,descriptions.get(ex.code,"service error"))
+              raise SystemExit(1)
+          PY
