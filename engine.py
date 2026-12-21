@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Public market discovery, bounded optional AI context, and PAPER-ONLY tracking.
 
+Simulation messages report test actions only; they never instruct live staking.
+
 Never authenticates with Polymarket, calls the CLOB, connects wallets or submits orders.
 """
 import datetime as dt
