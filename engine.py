@@ -298,7 +298,7 @@ def main():
                 lines.append(f"📕 Sortie fictive : {market_name} à {event['exit_price']:.1%}, résultat indicatif ${event['pnl_usd']:+.2f} ({event['reason']}).")
         lines.append(f"Valeur totale fictive estimée : ${portfolio['estimated_equity_usd']:.2f}. Aucun ordre réel.")
         try:
-            telegram("\\n\\n".join(lines)[:3500])
+            telegram("\n\n".join(lines)[:3500])
         except Exception as exc:
             failures.append("Paper event Telegram: " + str(exc))
     for msg in alerts[:4]:
