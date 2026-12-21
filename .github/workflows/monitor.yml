@@ -1,7 +1,5 @@
 name: Polymarket read-only monitor
 on:
-  push:
-    paths: ['engine.py']
   workflow_dispatch:
     inputs:
       run_ai_now:
