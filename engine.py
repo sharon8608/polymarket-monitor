@@ -373,6 +373,7 @@ def main():
             "portfolio":portfolio,"ai_context":ai_text,"errors":failures,
             "disclaimer":"Paper entries are a naive benchmark, not recommendations. No real trading."}
     (REPORTS/"latest.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
+    print(f"RealHoldings={len(holding_valuations)}")
     print(f"Tracked={len(tracked)} Discovered={len(markets)} PaperEvents={len(paper_events)} AI_called={ai_called} AI_result={bool(ai_text)} Digest={should_digest} Errors={len(failures)}")
     for failure in failures:
         print("WARNING:", failure)
