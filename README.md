@@ -1,23 +1,36 @@
-# Polymarket Monitor
+# Polymarket Monitor — v0.1
 
-A read-only Polymarket market watcher with Telegram alerts and a $150 simulated portfolio. **No real trading, no wallet credentials, no order placement.**
+A read-only watcher for two Polymarket markets. **No order placement, wallet access, or real trading.**
+
+## What works
+
+- Fetches public Polymarket Gamma API prices and market metadata.
+- Tracks David Lisnard 2027 presidential election and Gadi Eisenkot resignation/removal by December 31, 2027.
+- Runs through GitHub Actions on a best-effort 4-hour schedule.
+- Sends French Telegram alerts when a tracked outcome changes by at least 8 **percentage points** since the previous successful recorded check, or when a market closes.
+- Saves JSON reports as workflow artifacts (30-day retention), plus a lightweight cached previous snapshot.
+- Records a $150 **empty hypothetical portfolio** in the report; it does not yet simulate trades.
 
 ## Setup
 
-1. In this repository, go to Settings > Secrets and variables > Actions > New repository secret.
-2. Add `TELEGRAM_BOT_TOKEN` (from BotFather), `TELEGRAM_CHAT_ID` (your numeric Telegram chat ID), and optionally `OPENAI_API_KEY` (from your OpenAI project). **Never put secrets in this repository or in chat.**
-3. Open your Telegram bot and press Start (or send `/start`).
-4. Edit `config.json` to select tracked Polymarket market slugs. Two markets are configured by default.
-5. In Actions, enable workflows if needed. Use `workflow_dispatch` to test once manually. Then check the workflow logs and a Telegram alert.
+1. Open the Telegram bot `@Polymarket_sharon_bot` in Telegram and press **Start**.
+2. Obtain your numeric Telegram chat ID (for example through Telegram's own update API, or a chat-ID lookup bot you trust).
+3. Under **GitHub repository → Settings → Secrets and variables → Actions**, create these repository secrets:
+   - `TELEGRAM_BOT_TOKEN` — the token BotFather gave you.
+   - `TELEGRAM_CHAT_ID` — your numeric personal chat ID.
+4. Go to **Actions → Polymarket read-only monitor → Run workflow**, enable **test_message**, and launch the run.
+5. Confirm a test message arrives in Telegram. Check the run logs for missing markets or API errors.
 
-The workflow is scheduled approximately every 4 hours in UTC. GitHub can delay or skip scheduled runs; this is a best-effort watch, not a real-time trading system.
+Never paste a bot token, API key or private wallet key into a chat or commit it to GitHub. This repository is currently **public**; consider setting it to **private** in repository Settings.
 
-## How it works
+## Configuration
 
-Fetches read-only public Polymarket Gamma market data, records snapshots as GitHub Actions artifacts, and sends a Telegram notification only when configured price-movement thresholds are exceeded. The workflow does not know your wallet or your holdings. No financial orders are submitted.
+Edit `config.json` to change tracked market slugs and movement threshold. `alert_absolute_change: 0.08` means an eight-percentage-point change in an outcome price, not an 8% relative move.
 
-A simulated $150 portfolio is initialized without positions. The suggested-markets module is informational only; it does not recommend automatic trades. OpenAI analysis is optional and off by default to control expense.
+Only two markets are currently queried. Broader market scanning, source-based news checks, OpenAI analysis, expense monitoring, strategy/backtesting, and actual simulated buy/sell positions are **not yet implemented**. No OpenAI API key is required for v0.1.
 
-## Important
+## Reliability
 
-Polymarket pricing can be stale, order book liquidity can be poor, and market settlement conditions are the controlling rules. Notifications are not investment instructions. The 4-hour cadence can miss moves. Review costs and applicable local laws before using any trading service.
+The scheduled GitHub workflow runs approximately every four hours, but GitHub may delay or skip scheduled jobs. Cached snapshots and artifact retention are not a durable historical database. No notifications are sent for ordinary unchanged prices, and not all material news or fast price moves will be detected. Alerts are informational, not buying or selling instructions.
+
+Read the market resolution rules carefully before making any real decision.
