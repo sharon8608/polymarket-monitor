@@ -1,0 +1,16 @@
+{
+  "tracked_markets": [
+    {
+      "slug": "will-david-lisnard-win-the-2027-french-presidential-election",
+      "label": "David Lisnard – élection présidentielle 2027"
+    },
+    {
+      "slug": "gadi-eisenkot-announced-resignation-or-removal-by-december-31-2027",
+      "label": "Gadi Eisenkot – départ annoncé avant le 31 décembre 2027"
+    }
+  ],
+  "alert_absolute_change": 0.08,
+  "alert_near_resolution_days": 7,
+  "simulation_start_usd": 150,
+  "discovery_limit": 25
+}
