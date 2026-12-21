@@ -12,5 +12,7 @@
   "alert_absolute_change": 0.08,
   "alert_near_resolution_days": 7,
   "simulation_start_usd": 150,
-  "discovery_limit": 25
+  "discovery_limit": 100,
+  "monthly_ai_budget_usd": 2,
+  "paper_fee_reserve_rate": 0.02
 }
