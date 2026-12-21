@@ -11,10 +11,10 @@ On December 21, 2026, [the integration workflow](https://github.com/sharon8608/p
 - Runs approximately every **four hours** using GitHub Actions; GitHub may delay or skip scheduled executions.
 - Tracks David Lisnard (French presidential 2027) and Gadi Eisenkot (resignation/removal by Dec. 31, 2027) for **price changes**, not electoral predictions.
 - Fetches up to 100 currently active Polymarket markets by 24-hour volume; screens for basic liquidity and an end date within 120 days.
-- Sends a **once-per-UTC-day digest** with up to five discovered nonpolitical markets. These are **not investment recommendations**, and top volume does not imply positive expected value.
+- Sends a **once-per-week (Monday UTC) digest** with up to five discovered nonpolitical markets. These are **not investment recommendations**, and top volume does not imply positive expected value.
 - Sends additional alerts when a tracked outcome's quoted price shifts at least eight **percentage points** from the saved snapshot, or when the market closes.
 - Attempts to retrieve up to six public RSS headlines. RSS headlines are unverified and may be irrelevant or unavailable.
-- Optional OpenAI API summarizes what independent evidence/contract terms require checking, **not** a recommended bet. At most one AI request/day. No live web search built into the AI call.
+- Optional OpenAI API summarizes what independent evidence/contract terms require checking, **not** a recommended bet. At most one AI request/week as configured by the weekly digest. No live web search built into the AI call.
 - Paper-only hypothetical portfolio starts at **$150**. Uses an arbitrary momentum baseline for at most 3 small nonpolitical positions ($5 notional each). It has a 2% assumed fee reserve per side and marks holdings to indicative Gamma prices, **not executable fills**. Does not account for all spreads, slippage, settlement, or tax; therefore paper P&L is not evidence of tradable profitability.
 - Stores JSON reports as GitHub Actions artifacts (30-day retention) and state as GitHub Actions cache. Caches are not an audit-grade database or guaranteed persistent storage.
 
