@@ -10,6 +10,7 @@ from pathlib import Path
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 from monitor import get_json, market_snapshot, parse_list, telegram
 
@@ -79,7 +80,28 @@ def discovery(limit=100):
         candidates.append(m)
     return sorted(candidates, key=lambda x: x["volume24hr"], reverse=True)[:20]
 
-def openai_context(candidates, config, month_spend, last_day):
+def news_headlines(markets):
+    """Read current public RSS headline metadata; do not treat snippets as verified facts."""
+    output = []
+    for m in markets[:3]:
+        query = urllib.parse.quote_plus(m["question"][:90])
+        url = "https://news.google.com/rss/search?q=" + query + "&hl=en-US&gl=US&ceid=US:en"
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
+            with urllib.request.urlopen(request, timeout=8) as response:
+                raw = response.read(80000)
+            root = ET.fromstring(raw)
+            for item in root.findall(".//item")[:2]:
+                title = item.findtext("title", default="").strip()[:180]
+                link = item.findtext("link", default="").strip()
+                date = item.findtext("pubDate", default="").strip()
+                if title and link.startswith("https://"):
+                    output.append({"market":m["slug"],"headline":title,"url":link,"published":date})
+        except (OSError, ET.ParseError, ValueError):
+            pass
+    return output[:6]
+
+def openai_context(candidates, headlines, config, month_spend, last_day):
     """One AI request per UTC day. Headlines and source checks are NOT verified here."""
     key = os.getenv("OPENAI_API_KEY", "").strip()
     if not key or not candidates or last_day == NOW.date().isoformat():
@@ -100,10 +122,10 @@ def openai_context(candidates, config, month_spend, last_day):
                 "claim an edge, or invent news or sources. Clearly state no outside news "
                 "or contract terms were checked."
             )},
-            {"role": "user", "content": json.dumps([
+            {"role": "user", "content": json.dumps({"markets":[
                 {"question": m["question"], "yes_price": m["prices"].get("Yes"),
                  "volume_24h": m["volume24hr"], "url": m["url"]}
-                for m in candidates[:5]], ensure_ascii=False)}
+                for m in candidates[:5]], "rss_headlines":headlines}, ensure_ascii=False)}
         ]
     }
     request = urllib.request.Request(
@@ -231,7 +253,8 @@ def main():
     billing = state.get("ai_usage") or {}
     month = today[:7]
     spent = number(billing.get("estimated_usd")) if billing.get("month") == month else 0
-    ai_text, ai_cost, ai_called = openai_context(markets, config, spent,
+    headlines = news_headlines(markets) if last_digest != today else []
+    ai_text, ai_cost, ai_called = openai_context(markets, headlines, config, spent,
                                                   state.get("last_ai_day"))
     if ai_called:
         spent += ai_cost
@@ -270,7 +293,7 @@ def main():
     STATE.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")
     REPORTS.mkdir(exist_ok=True)
     report={"time":NOW.isoformat(),"tracked":list(tracked.values()),
-            "discovery":markets,"paper_events":paper_events,
+            "discovery":markets,"news_headlines_unverified":headlines,"paper_events":paper_events,
             "portfolio":portfolio,"ai_context":ai_text,"errors":failures,
             "disclaimer":"Paper entries are a naive benchmark, not recommendations. No real trading."}
     (REPORTS/"latest.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
