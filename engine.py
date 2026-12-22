@@ -284,18 +284,18 @@ def main():
             label = quote.get("label", slug)
             heading = "🟢 SEUIL DE GAIN ATTEINT" if zone == "gain" else "🔴 SEUIL DE PERTE ATTEINT"
             alerts.append(
-                f"{heading} — SUIVI DE TA POSITION RÉELLE\\n"
-                "ℹ️ Ce n'est PAS un conseil de vente ou d'achat.\\n\\n"
-                f"Marché : {label}\\n"
-                f"Position : {shares:g} parts {outcome}\\n"
-                f"Prix indicatif par part : \${price:.3f}\\n"
-                f"Valeur estimée : \${mark:.2f}\\n"
-                f"Mise de référence (non confirmée) : \${basis:.2f}\\n"
-                f"Gain/perte estimé(e) : \${mark-basis:+.2f} ({100*gain:+.1f} %)\\n\\n"
+                f"{heading} — SUIVI DE TA POSITION RÉELLE\n"
+                "ℹ️ Ce n'est PAS un conseil de vente ou d'achat.\n\n"
+                f"Marché : {label}\n"
+                f"Position : {shares:g} parts {outcome}\n"
+                f"Prix indicatif par part : ${price:.3f}\n"
+                f"Valeur estimée : ${mark:.2f}\n"
+                f"Mise de référence (non confirmée) : ${basis:.2f}\n"
+                f"Gain/perte estimé(e) : ${mark-basis:+.2f} ({100*gain:+.1f} %)\n\n"
                 "Pourquoi l'alerte ? Un seuil automatique de suivi a été franchi. "
-                "Cela ne tient PAS compte des nouvelles politiques ni des perspectives du candidat.\\n"
-                "À vérifier : mise réelle, prix de revente (bid), liquidité, frais et règles de résolution.\\n"
-                "✅ Aucune action n'est nécessaire automatiquement. Aucune vente effectuée.\\n"
+                "Cela ne tient PAS compte des nouvelles politiques ni des perspectives du candidat.\n"
+                "À vérifier : mise réelle, prix de revente (bid), liquidité, frais et règles de résolution.\n"
+                "✅ Aucune action n'est nécessaire automatiquement. Aucune vente effectuée.\n"
                 + quote["url"]
             )
 
@@ -356,9 +356,9 @@ def main():
         for event in paper_events[:4]:
             market_name = event["market"].replace("-", " ")[:90]
             if event["type"] == "paper_entry":
-                lines.append(f"📘 ACHAT SIMULÉ — {market_name}\nMise fictive : ${event['notional_usd']:.2f}; cours YES : {event['price']:.1%}; frais simulés : ${event['assumed_initial_fee_usd']:.2f}.")
+                lines.append(f"📘 ACHAT SIMULÉ — {market_name}\\nMise fictive : ${event['notional_usd']:.2f}; cours YES : {event['price']:.1%}; frais simulés : ${event['assumed_initial_fee_usd']:.2f}.")
             elif event["type"] == "paper_exit":
-                lines.append(f"📕 VENTE SIMULÉE — {market_name}\nCours YES à la sortie : {event['exit_price']:.1%}; résultat fictif : ${event['pnl_usd']:+.2f}.\nMotif : seuil automatique du test, pas une recommandation.")
+                lines.append(f"📕 VENTE SIMULÉE — {market_name}\\nCours YES à la sortie : {event['exit_price']:.1%}; résultat fictif : ${event['pnl_usd']:+.2f}.\nMotif : seuil automatique du test, pas une recommandation.")
         lines.append(f"Valeur totale fictive estimée : ${portfolio['estimated_equity_usd']:.2f}. Aucun ordre réel.")
         try:
             telegram("\n\n".join(lines)[:3500])
