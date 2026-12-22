@@ -356,9 +356,9 @@ def main():
         for event in paper_events[:4]:
             market_name = event["market"].replace("-", " ")[:90]
             if event["type"] == "paper_entry":
-                lines.append(f"📘 ACHAT SIMULÉ — {market_name}\\nMise fictive : ${event['notional_usd']:.2f}; cours YES : {event['price']:.1%}; frais simulés : ${event['assumed_initial_fee_usd']:.2f}.")
+                lines.append(f"📘 ACHAT SIMULÉ — {market_name}\nMise fictive : ${event['notional_usd']:.2f}; cours YES : {event['price']:.1%}; frais simulés : ${event['assumed_initial_fee_usd']:.2f}.")
             elif event["type"] == "paper_exit":
-                lines.append(f"📕 VENTE SIMULÉE — {market_name}\\nCours YES à la sortie : {event['exit_price']:.1%}; résultat fictif : ${event['pnl_usd']:+.2f}.\nMotif : seuil automatique du test, pas une recommandation.")
+                lines.append(f"📕 VENTE SIMULÉE — {market_name}\nCours YES à la sortie : {event['exit_price']:.1%}; résultat fictif : ${event['pnl_usd']:+.2f}.\nMotif : seuil automatique du test, pas une recommandation.")
         lines.append(f"Valeur totale fictive estimée : ${portfolio['estimated_equity_usd']:.2f}. Aucun ordre réel.")
         try:
             telegram("\n\n".join(lines)[:3500])
