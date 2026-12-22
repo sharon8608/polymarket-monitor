@@ -242,7 +242,7 @@ def main():
             for outcome, price in current["prices"].items():
                 old = previous.get("prices", {}).get(outcome)
                 if isinstance(old, (int,float)) and abs(price-old) >= threshold:
-                    alerts.append(f"{item['label']}: {outcome} {old:.1%} → {price:.1%}\n{current['url']}")
+                    alerts.append(f"🔵 MOUVEMENT DE COURS — POSITION SUIVIE\nPas un signal d’achat ou de vente.\n{item['label']} : {outcome} {old:.1%} → {price:.1%}\nPrix indicatifs, aucune opération exécutée.\n{current['url']}")
             if current["closed"] and not previous.get("closed"):
                 alerts.append("Marché clôturé : " + item["label"] + "\n" + current["url"])
         except Exception as exc:
