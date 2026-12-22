@@ -281,13 +281,24 @@ def main():
                 else "neutral")
         new_zones[slug] = zone
         if zone != old_zones.get(slug) and zone != "neutral" and slug in old_zones:
+            label = quote.get("label", slug)
+            heading = "🟢 SEUIL DE GAIN ATTEINT" if zone == "gain" else "🔴 SEUIL DE PERTE ATTEINT"
             alerts.append(
-                f"Seuil indicatif atteint : {quote.get('label', slug)}\n"
-                f"{shares:g} parts {outcome}; cours {price:.1%}; valeur estimée ${mark:.2f}; "
-                f"résultat estimé {100*gain:+.1f}% sur mise NON vérifiée de ${basis:.2f}.\n"
-                "Vérifier le prix d'achat et le carnet d'ordres avant toute décision.\n"
+                f"{heading} — SUIVI DE TA POSITION RÉELLE\\n"
+                "ℹ️ Ce n'est PAS un conseil de vente ou d'achat.\\n\\n"
+                f"Marché : {label}\\n"
+                f"Position : {shares:g} parts {outcome}\\n"
+                f"Prix indicatif par part : \${price:.3f}\\n"
+                f"Valeur estimée : \${mark:.2f}\\n"
+                f"Mise de référence (non confirmée) : \${basis:.2f}\\n"
+                f"Gain/perte estimé(e) : \${mark-basis:+.2f} ({100*gain:+.1f} %)\\n\\n"
+                "Pourquoi l'alerte ? Un seuil automatique de suivi a été franchi. "
+                "Cela ne tient PAS compte des nouvelles politiques ni des perspectives du candidat.\\n"
+                "À vérifier : mise réelle, prix de revente (bid), liquidité, frais et règles de résolution.\\n"
+                "✅ Aucune action n'est nécessaire automatiquement. Aucune vente effectuée.\\n"
                 + quote["url"]
             )
+
     markets = []
     try:
         markets = discovery(config.get("discovery_limit", 100))
@@ -341,13 +352,13 @@ def main():
             failures.append("Daily Telegram digest: " + str(exc))
     # Only notify once for newly recorded simulated actions; never suggest a real trade.
     if paper_events:
-        lines = ["🧪 SIMULATION UNIQUEMENT — opérations fictives, pas des conseils de paris."]
+        lines = ["🧪 TEST AVEC ARGENT FICTIF — rien sur ton compte réel."]
         for event in paper_events[:4]:
             market_name = event["market"].replace("-", " ")[:90]
             if event["type"] == "paper_entry":
-                lines.append(f"📘 Entrée fictive : ${event['notional_usd']:.2f} sur YES à {event['price']:.1%} — {market_name}. Frais initiaux provisionnés : ${event['assumed_initial_fee_usd']:.2f}.")
+                lines.append(f"📘 ACHAT SIMULÉ — {market_name}\nMise fictive : ${event['notional_usd']:.2f}; cours YES : {event['price']:.1%}; frais simulés : ${event['assumed_initial_fee_usd']:.2f}.")
             elif event["type"] == "paper_exit":
-                lines.append(f"📕 Sortie fictive : {market_name} à {event['exit_price']:.1%}, résultat indicatif ${event['pnl_usd']:+.2f} ({event['reason']}).")
+                lines.append(f"📕 VENTE SIMULÉE — {market_name}\nCours YES à la sortie : {event['exit_price']:.1%}; résultat fictif : ${event['pnl_usd']:+.2f}.\nMotif : seuil automatique du test, pas une recommandation.")
         lines.append(f"Valeur totale fictive estimée : ${portfolio['estimated_equity_usd']:.2f}. Aucun ordre réel.")
         try:
             telegram("\n\n".join(lines)[:3500])
@@ -355,7 +366,7 @@ def main():
             failures.append("Paper event Telegram: " + str(exc))
     for msg in alerts[:4]:
         try:
-            telegram("⚠️ Changement observé (pas une recommandation)\n" + msg)
+            telegram(msg)
         except Exception as exc:
             failures.append("Alert: " + str(exc))
             break
