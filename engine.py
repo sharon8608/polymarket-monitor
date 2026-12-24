@@ -307,7 +307,7 @@ def main():
     today = NOW.date().isoformat()
     force_digest = os.getenv("FORCE_DIGEST", "").lower() == "true"
     last_digest = state.get("last_digest_day")
-    # Send a short daily discovery digest only when there are genuinely NEW markets.
+    # Daily digest: only recently unseen markets; do not imply a profitable trade.
     # Keep a 7-day memory to avoid repeating the same candidates.
     previously_shown = state.get("discovery_seen", {})
     fresh_candidates = [
