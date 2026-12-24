@@ -305,16 +305,25 @@ def main():
     except Exception as exc:
         failures.append("Discovery: " + str(exc))
     today = NOW.date().isoformat()
-    week_key = NOW.strftime("%G-W%V")
     force_digest = os.getenv("FORCE_DIGEST", "").lower() == "true"
-    should_digest = force_digest or (NOW.weekday() == 0 and state.get("last_digest_week") != week_key)
     last_digest = state.get("last_digest_day")
+    # Send a short daily discovery digest only when there are genuinely NEW markets.
+    # Keep a 7-day memory to avoid repeating the same candidates.
+    previously_shown = state.get("discovery_seen", {})
+    fresh_candidates = [
+        m for m in markets
+        if m["slug"] not in {p["slug"] for p in config.get("real_holdings", [])}
+        and (not utc_date(previously_shown.get(m["slug"]))
+             or (NOW - utc_date(previously_shown[m["slug"]])).total_seconds() >= 7*86400)
+    ]
+    selected_candidates = fresh_candidates[:3]
+    should_digest = (force_digest or last_digest != today) and bool(selected_candidates)
     # Monthly reset of our *estimated* usage counter; actual billing is external.
     billing = state.get("ai_usage") or {}
     month = today[:7]
     spent = number(billing.get("estimated_usd")) if billing.get("month") == month else 0
-    headlines = news_headlines(markets) if should_digest else []
-    ai_text, ai_cost, ai_called = openai_context(markets if should_digest else [], headlines, config, spent,
+    headlines = news_headlines(selected_candidates) if should_digest else []
+    ai_text, ai_cost, ai_called = openai_context(selected_candidates if should_digest else [], headlines, config, spent,
                                                   state.get("last_ai_day"))
     if ai_called:
         spent += ai_cost
@@ -334,22 +343,23 @@ def main():
             except Exception as exc:
                 failures.append("Paper position quote unavailable: " + pos["slug"] + ": " + str(exc))
     paper_events = paper_step(portfolio, markets, market_index, config)
-    if should_digest and markets:
-        sample = markets[:5]
-        listing = "\n".join(f"• {m['question'][:100]} — YES {m['prices'].get('Yes', 0):.0%}; vol. 24h ${m['volume24hr']:,.0f}\n{m['url']}" for m in sample)
-        digest = ("📊 Veille Polymarket — informations publiques\n"
-                  "5 marchés liquides observés (PAS de recommandations) :\n" + listing
-                  + f"\n\nSimulation indicative : ${portfolio['estimated_equity_usd']:.2f}/$150."
-                  + "\nPrix indicatifs, frais estimés, aucune transaction réelle.")
+    if should_digest:
+        listing = "\n".join(
+            f"🔎 À EXAMINER : {m['question'][:100]}\nCours YES : {m['prices'].get('Yes', 0):.1%} | Volume 24 h : ${m['volume24hr']:,.0f}\n{m['url']}"
+            for m in selected_candidates
+        )
+        digest = ("📋 NOUVEAUX MARCHÉS À EXAMINER — aucun achat conseillé automatiquement.\n\n"
+                  + listing + "\n\nCes marchés passent seulement un premier filtre de volume/liquidité ; leurs règles, prix exécutables et actualités restent à vérifier."
+                  + f"\nPortefeuille fictif indicatif : ${portfolio['estimated_equity_usd']:.2f}/$150.")
         if ai_text:
-            digest += "\n\nContexte IA : " + ai_text
+            digest += "\n\nPoints à vérifier (IA) : " + ai_text
         try:
             telegram(digest[:3800])
             last_digest = today
-            if not force_digest:
-                state["last_digest_week"] = week_key
+            for market in selected_candidates:
+                previously_shown[market["slug"]] = NOW.isoformat()
         except Exception as exc:
-            failures.append("Daily Telegram digest: " + str(exc))
+            failures.append("Market discovery Telegram: " + str(exc))
     # Only notify once for newly recorded simulated actions; never suggest a real trade.
     if paper_events:
         lines = ["🧪 SIMULATION — aucun argent réel utilisé."]
@@ -371,6 +381,7 @@ def main():
             failures.append("Alert: " + str(exc))
             break
     state.update({"tracked":{**state.get("tracked", {}), **tracked},
+                  "discovery_seen":previously_shown,
                   "holding_alert_zones":{**old_zones, **new_zones},
                   "portfolio":portfolio,"last_digest_day":last_digest,
                   "last_ai_day":today if ai_called else state.get("last_ai_day"),
@@ -384,7 +395,7 @@ def main():
             "portfolio":portfolio,"ai_context":ai_text,"errors":failures,
             "disclaimer":"Paper entries are a naive benchmark, not recommendations. No real trading."}
     (REPORTS/"latest.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
-    print(f"RealHoldings={len(holding_valuations)}")
+    print(f"RealHoldings={len(holding_valuations)} NewCandidates={len(selected_candidates)}")
     print(f"Tracked={len(tracked)} Discovered={len(markets)} PaperEvents={len(paper_events)} AI_called={ai_called} AI_result={bool(ai_text)} Digest={should_digest} Errors={len(failures)}")
     for failure in failures:
         print("WARNING:", failure)
