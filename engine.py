@@ -59,7 +59,7 @@ def compact_market(raw):
         "url": "https://polymarket.com/market/" + urllib.parse.quote(str(raw.get("slug", "")))
     }
 
-def discovery(limit=100):
+def discovery(limit=100, include_all_categories=False):
     params = urllib.parse.urlencode({"active": "true", "closed": "false",
                                      "limit": min(int(limit), 200), "order": "volume24hr",
                                      "ascending": "false"})
@@ -69,7 +69,7 @@ def discovery(limit=100):
         m = compact_market(raw)
         end = utc_date(m["end_date"])
         days = (end - NOW).total_seconds() / 86400 if end else 9999
-        if not (1 <= days <= 120):
+        if not (1 <= days <= 365):
             continue
         if m["volume24hr"] < 5000 or m["liquidity"] < 10000:
             continue
@@ -77,7 +77,7 @@ def discovery(limit=100):
         if not 0.08 <= yes <= 0.92:
             continue
         question = m["question"].lower()
-        if any(word in question for word in POLITICAL_TERMS):
+        if not include_all_categories and any(word in question for word in POLITICAL_TERMS):
             continue
         candidates.append(m)
     return sorted(candidates, key=lambda x: x["volume24hr"], reverse=True)[:20]
@@ -301,7 +301,7 @@ def main():
 
     markets = []
     try:
-        markets = discovery(config.get("discovery_limit", 100))
+        markets = discovery(config.get("discovery_limit", 100), config.get("discovery_all_market_categories", False))
     except Exception as exc:
         failures.append("Discovery: " + str(exc))
     today = NOW.date().isoformat()
