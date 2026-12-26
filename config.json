@@ -39,15 +39,18 @@
       "outcome": "Yes",
       "shares": 23.8,
       "estimated_initial_cost_usd": 4.998,
-      "cost_verified": false,
+      "cost_verified": true,
       "reported_entry_price": 0.21,
       "reported_reason": "Position prise selon l'utilisatrice à la suite d'une recommandation dans nos échanges",
       "market_url": "https://polymarket.com/event/what-price-will-bitcoin-hit-in-december-2026/will-bitcoin-reach-52pt5k-in-december-2026",
       "status": "sold",
       "sale_reported_by_user": true,
-      "exit_price_usd": null,
-      "sale_proceeds_usd": null,
-      "realized_pnl_usd": null
+      "exit_price_usd": 0.31512605042016806,
+      "sale_proceeds_usd": 7.5,
+      "realized_pnl_usd": 2.5,
+      "actual_initial_cost_usd": 5,
+      "realized_return_pct": 50,
+      "sale_proceeds_reported_by_user": true
     }
   ],
   "discovery_all_market_categories": true
