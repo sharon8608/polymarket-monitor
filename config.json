@@ -7,10 +7,6 @@
     {
       "slug": "gadi-eisenkot-announced-resignation-or-removal-by-december-31-2027",
       "label": "Gadi Eisenkot – départ annoncé avant le 31 décembre 2027"
-    },
-    {
-      "slug": "will-bitcoin-reach-52pt5k-in-december-2026",
-      "label": "Bitcoin atteindra-t-il 52 500 $ en décembre 2026 ?"
     }
   ],
   "alert_absolute_change": 0.08,
@@ -33,7 +29,11 @@
       "shares": 130.4,
       "estimated_initial_cost_usd": 30,
       "cost_verified": false
-    },
+    }
+  ],
+  "real_holding_alert_gain_pct": 0.2,
+  "real_holding_alert_loss_pct": -0.2,
+  "closed_holdings": [
     {
       "slug": "will-bitcoin-reach-52pt5k-in-december-2026",
       "outcome": "Yes",
@@ -42,9 +42,13 @@
       "cost_verified": false,
       "reported_entry_price": 0.21,
       "reported_reason": "Position prise selon l'utilisatrice à la suite d'une recommandation dans nos échanges",
-      "market_url": "https://polymarket.com/event/what-price-will-bitcoin-hit-in-december-2026/will-bitcoin-reach-52pt5k-in-december-2026"
+      "market_url": "https://polymarket.com/event/what-price-will-bitcoin-hit-in-december-2026/will-bitcoin-reach-52pt5k-in-december-2026",
+      "status": "sold",
+      "sale_reported_by_user": true,
+      "exit_price_usd": null,
+      "sale_proceeds_usd": null,
+      "realized_pnl_usd": null
     }
   ],
-  "real_holding_alert_gain_pct": 0.2,
-  "real_holding_alert_loss_pct": -0.2
+  "discovery_all_market_categories": true
 }
